@@ -7,7 +7,7 @@ import Popup from 'reactjs-popup';
 class App extends React.Component {
     constructor() {
         super();
-        this.state = {cards: [], clicks: 0, isPopupOpened: false};
+        this.state = {cards: [], clicks: 0, isPopupOpened: false, timer: 0};
     }
 
     componentDidMount() {
@@ -15,7 +15,24 @@ class App extends React.Component {
     }
 
     startGame() {
-        this.setState({cards: this.prepareCards(), clicks: 0, isPopupOpened: false})
+        const oldClick = localStorage.getItem('clicks') ? localStorage.getItem('clicks') : null;
+        const oldTimer = localStorage.getItem('timer') ? localStorage.getItem('timer') : null;
+
+        this.setState({
+            cards: this.prepareCards(),
+            clicks: 0,
+            isPopupOpened: false,
+            timer: 0,
+            oldClick: oldClick,
+            oldTimer: oldTimer
+        });
+        this.interval = this.runningInterval();
+    }
+
+    runningInterval() {
+        return setInterval(() => {
+            this.setState({timer: this.state.timer + 1})
+        }, 1000);
     }
 
     prepareCards() {
@@ -71,6 +88,18 @@ class App extends React.Component {
 
     checkForAllCompleted() {
         if (this.state.cards.every(item => item.isCompleted)) {
+            clearInterval(this.interval);
+            if (this.state.oldClick && this.state.oldTimer) {
+                if (this.state.oldClick > this.state.clicks) {
+                    localStorage.setItem('clicks', this.state.clicks);
+                    localStorage.setItem('timer', this.state.timer);
+                }
+            } else {
+                localStorage.setItem('clicks', this.state.clicks);
+                localStorage.setItem('timer', this.state.timer);
+            }
+
+
             this.setState({isPopupOpened: true});
         }
     }
@@ -80,14 +109,19 @@ class App extends React.Component {
         this.startGame();
     }
 
-
     render() {
+        const newBestResult = this.state.oldClick > this.state.clicks && this.state.oldClick ?
+            (<div className="best-result">
+                <p>Вы сделали лучший результат!</p>
+                Ваш предыдущий лучший результат: {this.state.oldClick} кликов
+            </div>) : null;
         return (
             <div className="App">
                 <header className="header">Memory Game</header>
                 <div className="game">
                     <div className="score">
-                        Нажатий: {this.state.clicks}
+                        <div>Нажатий: {this.state.clicks}</div>
+                        <div>Время: {this.state.timer}</div>
                     </div>
                     <div className="cards">
                         {
@@ -106,7 +140,8 @@ class App extends React.Component {
                             &times;
                         </span>
                         <p>Игра завершена.</p>
-                        <p>Ваш результат: {this.state.clicks} кликов!</p>
+                        Ваш результат: {this.state.clicks} кликов!
+                        {newBestResult}
                     </div>
                 </Popup>
             </div>
